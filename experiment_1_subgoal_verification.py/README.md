@@ -1,99 +1,39 @@
-# Topological State Extraction Against Non-Stationary Micro-Artifacts
+# Invariant Sub-Goal Verification via $H_1$ Persistent Homology
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TDA: Ripser](https://img.shields.io/badge/TDA-Ripser%20%2F%20Persim-orange.svg)](https://ripser.scikit-tda.org/)
 
-A Topological Data Analysis (TDA) framework that proves true macro-structural state transitions in non-stationary wearable time-series (e-textiles, surface EMG, and first-person kinematic sensors) can be cleanly extracted and separated from high-amplitude micro-artifact noise.
+A topological guardrail for long-horizon autoregressive robotic manipulation rollouts. This framework uses **$H_1$ persistent homology barcodes** to verify task invariants (geometric loops/cycles) before advancing the policy context window, preventing compounding drift and hallucinated task completion.
 
 ---
 
-## The Problem: E-Textile Noise Pathology
+## The Problem: Autoregressive Hallucination Drift
 
-Wearable e-textiles, biometric electrodes, and first-person kinematic sensors generate non-stationary time-series corrupted by:
-* **Contact Impedance Fluctuations:** Intermittent skin-sensor contact breaks causing severe amplitude spikes.
-* **Micro-Vibrations & Tremors:** High-frequency environmental and physiological noise.
-* **Non-Gaussian Drift:** Baseline wandering that trips standard threshold and derivative filters.
-
-Traditional signal processing (moving averages, bandpass filters, dynamic time warping) fails when contact spike amplitudes exceed the true signal magnitude ($>3\times$).
+During long-horizon manipulation, autoregressive models predict local next-step actions without global topological awareness. This causes policies to:
+* **Cut through obstacles** (hallucinating success without completing the required orbit/clearance).
+* **Terminate early** (stopping mid-arc while reporting task completion).
+* **Accumulate compounding coordinate drift** over long rollout steps ($T > 100$).
 
 ---
 
-## Theoretical Mechanism
+## Topological Oracle Mechanism
 
-This pipeline replaces Euclidean metric assumptions with coordinate-free **topological invariants**:
-
-Raw Multi-Channel Stream (with Artifacts)
-│
-▼
-Takens' Delay Embedding
-v(t) = [s(t), s(t+τ), ..., s(t+(m-1)τ)]
-│
-▼
-Vietoris–Rips Complex Filtration
-│
-▼
-H₁ Persistent Homology Diagrams
-│
-▼
-Persistence Lifetime Filtering
-L_i = death_i - birth_i > δ_th
-│
-▼
-2-Wasserstein Distance Drift Tracking
-W₂(D_t, D_{t-1}) → State Change Metric
-
-
-1. **State-Space Reconstruction:** Takens' Delay Embedding reconstructs the underlying continuous dynamical attractor manifold in $\mathbb{R}^{m \times k}$.
-2. **Vietoris–Rips Persistent Homology:** Computes $H_1$ persistence diagrams (topological loops/cycles).
-3. **Topological Noise Separation:** Micro-artifacts generate short-lived features that die near the diagonal ($d_i - b_i \le \delta_{th}$). Genuine macro-structural transitions induce high-persistence generators ($d_i - b_i \gg \delta_{th}$).
-4. **Wasserstein Metric Response:** The 2-Wasserstein distance $W_2(\mathcal{D}_{t-1}, \mathcal{D}_t)$ computes the optimal transport cost between consecutive window persistence signatures.
+1. **State-Space Trajectory Extraction:** Tracks the spatial coordinates of the end-effector rollout $\mathcal{T} = \{x_t\}_{t=1}^T$.
+2. **Vietoris–Rips Complex Filtration:** Constructs persistent homology diagrams over the trajectory point cloud.
+3. **$H_1$ Invariant Verification:** Extracts the 1D loop generator lifespan:
+   $$\text{Max Lifetime } L = \max_{i} (d_i - b_i)$$
+4. **Context Gating Decision Rule:**
+   $$\text{Decision} = \begin{cases} \text{ADVANCE CONTEXT} & \text{if } L \ge \delta_{\text{threshold}} \\ \text{REJECT / RE-PLAN} & \text{if } L < \delta_{\text{threshold}} \end{cases}$$
 
 ---
 
-## Experimental Benchmark & Evidence
+## Experimental Benchmark & Results
 
-The repository evaluates a 2-channel non-stationary biometric stream undergoing a macro-structural state shift at $t = 10\text{s}$ under continuous burst noise and contact spikes:
+Three rollout candidates were evaluated against an obstacle avoidance / sub-goal orbit task ($\delta_{\text{threshold}} = 0.80$):
 
-==================================================
-EXPERIMENT RESULTS
-Inter-State Topological Transition Peak: 1.0017
-Max Intra-State Noise Fluctuation:       0.8116
-Wasserstein Signal-to-Artifact Ratio:    1.23
-
-[VERDICT: PASS] Inter-state structural change is completely separable from micro-artifacts.
-
-### Key Metric: Wasserstein Signal-to-Artifact Ratio (WSAR)
-
-$$\text{WSAR} = \frac{\min_{t \in T_{\text{transition}}} W_2(\mathcal{D}_t, \mathcal{D}_{t-1})}{\max_{t \in T_{\text{noise}}} W_2(\mathcal{D}_t, \mathcal{D}_{t-1})} = 1.23 > 1.0$$
-
-* A $\text{WSAR} > 1.0$ mathematically guarantees that the transition trigger cleanly exceeds the highest noise spike, eliminating false-positive triggers.
-
----
-
-## Quickstart
-
-### 1. Clone the Repository
-```bash
-git clone [https://github.com/navienpotheri/topological_state_experiment.git](https://github.com/navienpotheri/topological_state_experiment.git)
-cd topological_state_experiment
-2. Install Dependencies
-Bash
-pip install -r requirements.txt
-3. Run the Experiment
-Bash
-python topological_state_experiment.py
-Project Structure
-├── topological_state_experiment.py  # Main simulation, TDA pipeline, metric evaluation & plotting
-├── requirements.txt                 # Core dependencies (ripser, persim, scikit-learn, etc.)
-├── .gitignore                       # Standard Python ignore rules
-└── README.md                        # Documentation & theoretical overview
-Applications
-Smart Garments / E-Textiles: Real-time posture and gait transition detection despite fabric stretching and slip.
-
-Biometric Wearables: Robust ECG/sEMG morphological segmentation under high physical activity.
-
-Autoregressive Robotic Manipulation: Topological oracle layers to prevent hallucination drift across long-horizon trajectories.
-
-License
-This project is licensed under the MIT License - see the LICENSE file for details.
+| Scenario | Max $H_1$ Lifetime ($L$) | Oracle Verdict |
+| :--- | :--- | :--- |
+| **Valid Trajectory (Closed Loop)** | **3.1006** | **PASSED** (Advance Context) |
+| **Hallucinated Shortcut (Collapsed)** | **0.0230** | **REJECTED** (Hallucination Detected) |
+| **Premature Termination (Incomplete)** | **0.0281** | **REJECTED** (Hallucination Detected) |
