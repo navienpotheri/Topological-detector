@@ -1,99 +1,51 @@
-# Topological State Extraction Against Non-Stationary Micro-Artifacts
-
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TDA: Ripser](https://img.shields.io/badge/TDA-Ripser%20%2F%20Persim-orange.svg)](https://ripser.scikit-tda.org/)
-
-A Topological Data Analysis (TDA) framework that proves true macro-structural state transitions in non-stationary wearable time-series (e-textiles, surface EMG, and first-person kinematic sensors) can be cleanly extracted and separated from high-amplitude micro-artifact noise.
+A topological monitoring framework for classifying macro-state manipulation phases and gating task transitions using multi-scale Betti curves ($\beta_0$ and $\beta_1$).
 
 ---
 
-## The Problem: E-Textile Noise Pathology
+## Theoretical Framework
 
-Wearable e-textiles, biometric electrodes, and first-person kinematic sensors generate non-stationary time-series corrupted by:
-* **Contact Impedance Fluctuations:** Intermittent skin-sensor contact breaks causing severe amplitude spikes.
-* **Micro-Vibrations & Tremors:** High-frequency environmental and physiological noise.
-* **Non-Gaussian Drift:** Baseline wandering that trips standard threshold and derivative filters.
+Autoregressive robotic rollouts transition across distinct geometric phase spaces during complex tasks. Rather than relying on rigid coordinate bounds, this framework tracks Betti numbers across filtration scales $\epsilon$:
 
-Traditional signal processing (moving averages, bandpass filters, dynamic time warping) fails when contact spike amplitudes exceed the true signal magnitude ($>3\times$).
+* **$\beta_0(\epsilon)$ (Connected Components):** Measures the number of disconnected clusters or sub-goal attractors.
+* **$\beta_1(\epsilon)$ (1D Cycles):** Measures independent topological loops, orbits, or obstacle enclosures.
 
----
-
-## Theoretical Mechanism
-
-This pipeline replaces Euclidean metric assumptions with coordinate-free **topological invariants**:
-
-Raw Multi-Channel Stream (with Artifacts)
-│
-▼
-Takens' Delay Embedding
-v(t) = [s(t), s(t+τ), ..., s(t+(m-1)τ)]
-│
-▼
-Vietoris–Rips Complex Filtration
-│
-▼
-H₁ Persistent Homology Diagrams
-│
-▼
-Persistence Lifetime Filtering
-L_i = death_i - birth_i > δ_th
-│
-▼
-2-Wasserstein Distance Drift Tracking
-W₂(D_t, D_{t-1}) → State Change Metric
-
-
-1. **State-Space Reconstruction:** Takens' Delay Embedding reconstructs the underlying continuous dynamical attractor manifold in $\mathbb{R}^{m \times k}$.
-2. **Vietoris–Rips Persistent Homology:** Computes $H_1$ persistence diagrams (topological loops/cycles).
-3. **Topological Noise Separation:** Micro-artifacts generate short-lived features that die near the diagonal ($d_i - b_i \le \delta_{th}$). Genuine macro-structural transitions induce high-persistence generators ($d_i - b_i \gg \delta_{th}$).
-4. **Wasserstein Metric Response:** The 2-Wasserstein distance $W_2(\mathcal{D}_{t-1}, \mathcal{D}_t)$ computes the optimal transport cost between consecutive window persistence signatures.
+$$\beta_0(\epsilon) = \sum_{(b, d) \in \mathcal{D}_0} \mathbf{1}_{b \le \epsilon < d}, \quad \beta_1(\epsilon) = \sum_{(b, d) \in \mathcal{D}_1} \mathbf{1}_{b \le \epsilon < d}$$
 
 ---
 
-## Experimental Benchmark & Evidence
+## Experimental Benchmark
 
-The repository evaluates a 2-channel non-stationary biometric stream undergoing a macro-structural state shift at $t = 10\text{s}$ under continuous burst noise and contact spikes:
+Three macro-topological manipulation regimes were evaluated across filtration scales $\epsilon \in [0.01, 3.0]$:
 
-==================================================
-EXPERIMENT RESULTS
-Inter-State Topological Transition Peak: 1.0017
-Max Intra-State Noise Fluctuation:       0.8116
-Wasserstein Signal-to-Artifact Ratio:    1.23
+| Manipulation Phase | Expected Topology | Observed Profile at $\epsilon = 1.0$ | Oracle Phase Verdict |
+| :--- | :--- | :--- | :--- |
+| **Multi-Modal Sub-Goal Attractors** | Disjoint spatial clusters | $\beta_0 = 2, \beta_1 = 0$ | **Multi-Modal Phase** |
+| **Enclosed Orbit Trajectory** | Enclosing topological loop | $\beta_0 = 1, \beta_1 = 1$ | **Loop Orbit Phase** |
+| **Degenerate Collapsed Cluster** | Static mode collapse | $\beta_0 = 1, \beta_1 = 0$ | **Degenerate Point Phase** |
 
-[VERDICT: PASS] Inter-state structural change is completely separable from micro-artifacts.
+### Terminal Output
 
-### Key Metric: Wasserstein Signal-to-Artifact Ratio (WSAR)
+===========================================================================
+EXPERIMENT 4: TOPOLOGICAL PHASE IDENTIFICATION VIA BETTI PROFILES
+Scenario: Multi-Modal Sub-Goal Attractors
+Profile Target: Target: beta_0=2 at intermediate eps
+At Scale eps = 1.0 -> beta_0: 2, beta_1: 0
 
-$$\text{WSAR} = \frac{\min_{t \in T_{\text{transition}}} W_2(\mathcal{D}_t, \mathcal{D}_{t-1})}{\max_{t \in T_{\text{noise}}} W_2(\mathcal{D}_t, \mathcal{D}_{t-1})} = 1.23 > 1.0$$
+Scenario: Enclosed Orbit Trajectory
+Profile Target: Target: beta_1=1 at intermediate eps
+At Scale eps = 1.0 -> beta_0: 1, beta_1: 1
 
-* A $\text{WSAR} > 1.0$ mathematically guarantees that the transition trigger cleanly exceeds the highest noise spike, eliminating false-positive triggers.
+Scenario: Degenerate Collapsed Cluster
+Profile Target: Target: Rapid collapse to beta_0=1, beta_1=0
+At Scale eps = 1.0 -> beta_0: 1, beta_1: 0
 
 ---
 
 ## Quickstart
 
-### 1. Clone the Repository
 ```bash
-git clone [https://github.com/navienpotheri/topological_state_experiment.git](https://github.com/navienpotheri/topological_state_experiment.git)
-cd topological_state_experiment
-2. Install Dependencies
-Bash
 pip install -r requirements.txt
-3. Run the Experiment
-Bash
-python topological_state_experiment.py
-Project Structure
-├── topological_state_experiment.py  # Main simulation, TDA pipeline, metric evaluation & plotting
-├── requirements.txt                 # Core dependencies (ripser, persim, scikit-learn, etc.)
-├── .gitignore                       # Standard Python ignore rules
-└── README.md                        # Documentation & theoretical overview
-Applications
-Smart Garments / E-Textiles: Real-time posture and gait transition detection despite fabric stretching and slip.
-
-Biometric Wearables: Robust ECG/sEMG morphological segmentation under high physical activity.
-
-Autoregressive Robotic Manipulation: Topological oracle layers to prevent hallucination drift across long-horizon trajectories.
-
+python experiment_4_betti_numbers.py
 License
 This project is licensed under the MIT License - see the LICENSE file for details.
+EOF
