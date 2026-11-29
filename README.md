@@ -2,6 +2,10 @@
 
 A collection of experiments applying topological data analysis (TDA) and topological methods to autoregressive policies, robotic manipulation rollouts, wearable time-series, and sequence models. The shared idea is to use persistent homology, Betti numbers, and simplicial-complex structure as signals for detecting hallucination, drift, and macro-state transitions, and for regularizing learning.
 
+## Project context
+
+This work is part of ongoing research on **topological detection of model drift**. The goal is a detector that identifies drift and breach from the intrinsic topological geometry of a model's internal states, before an action is committed. It is part of a paper in preparation on reducing AI's dependence on data in non-verified, non-deterministic domains.
+
 This repo combines several previously separate repositories. Each one lives in its own folder with its full commit history preserved.
 
 ## Repository layout
@@ -14,7 +18,6 @@ This repo combines several previously separate repositories. Each one lives in i
 | [`experiment_c_topological_ood.py/`](experiment_c_topological_ood.py/) | Out-of-distribution generalization in $SE(2)$: zero-shot rerouting around new obstacles using simplicial filtration, without retraining. |
 | [`topological_modelling_and_learning/`](topological_modelling_and_learning/) | TCLA: a hybrid architecture combining frozen LLM backbones, state-space filtering, and topological regularization for constant-memory inference and reduced forgetting. |
 | [`topological_overfitting_experiment/`](topological_overfitting_experiment/) | Separates true state transitions from micro-artifacts in non-stationary wearable signals (e-textiles, EMG, kinematics). |
-| [`topological_state_experiment/`](topological_state_experiment/) | Topological state experiment. This folder has no README yet. |
 | [`topological_reward_calibration/`](topological_reward_calibration/) | Placeholder. The source repo had no commits, so there is nothing here yet. |
 
 Each folder's README is the authoritative reference for its experiment: setup, how to run it, and results.
@@ -41,4 +44,5 @@ git config --global core.longpaths true
 ## Notes on this repo
 
 - Identical files that were copied into several experiment folders were reduced to one copy each, so some folders may no longer contain a file they once had. If a script can't find a file, check the other folders or the git history.
+- The `topological_state_experiment` folder is no longer in the repo. All of its files were identical copies of files kept in other folders, so it was removed in the deduplication. Its code is still in `experiment_1_subgoal_verification.py/` (`topological_state_experiment.py`), and its README is identical to `topological_overfitting_experiment/README.md`.
 - Some nested folders (for example `topological-etextile-filter/`) are leftovers from earlier copies of the project. They're kept for now.
